@@ -1,0 +1,27 @@
+case_id,campo,valor_esperado,terminos_requeridos,obligatorio,observaciones
+case_001,nombreCompleto,Carmen Echevarria Ruiz,Carmen|Echevarria|Ruiz,true,Dato identificativo explicito.
+case_001,comoQuiereQueLeLlamen,Carmen,Carmen,true,Nombre preferido explicito.
+case_001,fechaNacimiento,22 de marzo de 1941,22 de marzo|1941,true,Fecha indicada en la entrevista.
+case_001,edad,85,85,true,Edad explicita.
+case_001,resumenHistoriaVida,"Carmen vivio vinculada al cuidado de la casa, la familia y el caserio familiar. Actualmente valora mantener sus rutinas tranquilas y ser tratada con respeto.",casa|familia|caserio,true,Sintesis esperada, no literal.
+case_001,lugarNacimientoYOtrosLugaresImportantes,"Nacio en Llodio y vive desde hace anos en Dima.",Llodio|Dima,true,Lugares explicitos.
+case_001,familiaYPersonasImportantes,"Esta viuda. Sus hijos Inaki y Maite son personas importantes; Maite la llama casi todos los dias e Inaki la visita los domingos.",Inaki|Maite,true,Vinculos relevantes.
+case_001,trabajoYRolesSignificativos,"Se encargo del cuidado de la casa y ayudo en el caserio familiar.",casa|caserio,true,Rol vital.
+case_001,aficionesGustosIntereses,"Le gusta desayunar cafe con leche y tostada, leer el periodico, escuchar la radio, la cocina tradicional, los boleros y la musica vasca.",cafe|periodico|radio|boleros,true,Gustos y rutinas.
+case_001,valoresEIdentidad,"Valora el respeto, la intimidad y que no entren en su habitacion sin llamar ni la presionen para participar en actos religiosos.",respeto|habitacion|religiosos,true,Valores y forma de trato.
+case_002,nombreCompleto,Manuel Berrio Santos,Manuel|Berrio|Santos,true,Dato identificativo explicito.
+case_002,comoQuiereQueLeLlamen,Manuel,Manuel,true,Nombre preferido.
+case_002,fechaNacimiento,9 de noviembre de 1936,9 de noviembre|1936,true,Fecha indicada.
+case_002,edad,89,89,true,Edad explicita.
+case_002,resumenHistoriaVida,"Manuel tiene una identidad muy vinculada al trabajo, la autonomia, el taller mecanico y sus recuerdos del puerto y la pesca.",trabajo|autonomia|puerto|pesca,true,Sintesis esperada.
+case_002,lugarNacimientoYOtrosLugaresImportantes,"Nacio en Lekeitio y vive desde hace mas de cuarenta anos en Durango.",Lekeitio|Durango,true,Lugares explicitos.
+case_002,familiaYPersonasImportantes,"Esta casado con Pilar y tiene tres hijos: Hector, Mikel y Roberto.",Pilar|Hector|Mikel|Roberto,true,Familia explicita.
+case_002,trabajoYRolesSignificativos,"Trabajo como mecanico y de joven ayudo a su padre en tareas relacionadas con la pesca.",mecanico|pesca,true,Roles laborales.
+case_002,aficionesGustosIntereses,"Le gusta levantarse temprano, afeitarse, vestir arreglado, tomar cafe, leer el periodico, hablar de futbol y seguir al Athletic Club.",cafe|periodico|futbol|Athletic,true,Gustos.
+case_002,fortalezasYCapacidades,"Se define como responsable, trabajador y autonomo, aunque necesita apoyo en desplazamientos largos.",responsable|trabajador|autonomo,true,Fortalezas y apoyo.
+case_002,valoresEIdentidad,"Valora su autonomia, su imagen cuidada y ser tratado como una persona adulta.",autonomia|arreglado|adulta,true,Valores.
+case_003,comoQuiereQueLeLlamen,Mariloli,Mariloli,true,Nombre preferido explicito.
+case_003,edad,96,96,true,Edad explicita.
+case_003,resumenHistoriaVida,"Mariloli recuerda con carino a su marido y los detalles de flores en primavera como parte significativa de su historia.",marido|flores|primavera,true,Recuerdo biografico.
+case_003,familiaYPersonasImportantes,"Su marido fue una persona muy importante en su vida.",marido,true,Vinculo afectivo.
+case_003,valoresEIdentidad,"Valora el carino, los detalles sencillos y que se tenga en cuenta su historia personal.",carino|detalles|historia,true,Valores expresados.

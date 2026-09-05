@@ -1,0 +1,24 @@
+{
+    "nombreCompleto": "",
+    "comoQuiereQueLeLlamen": "Mariloli",
+    "fechaNacimiento": "",
+    "edad": "96",
+    "idiomaPreferente": "",
+    "unidadConvivencia": "",
+    "profesionalReferencia": "",
+    "fechaElaboracion": "14/05/2026",
+    "resumenHistoriaVida": "Mariloli recuerda con mucho carino a su marido y el gesto de regalarle flores en primavera, algo que forma parte importante de su historia de vida.",
+    "lugarNacimientoYOtrosLugaresImportantes": "",
+    "familiaYPersonasImportantes": "Su marido fue una persona muy importante en su vida.",
+    "trabajoYRolesSignificativos": "",
+    "aficionesGustosIntereses": "",
+    "fortalezasYCapacidades": "",
+    "valoresEIdentidad": "Valora el carino, los detalles sencillos y que se tenga en cuenta su historia personal.",
+    "evidencias": {
+        "comoQuiereQueLeLlamen": ["La persona dice que quiere que la llamen Mariloli"],
+        "edad": ["Tiene 96 anos"],
+        "resumenHistoriaVida": ["Recuerda con mucho carino a su marido", "le regalaba flores en primavera"],
+        "familiaYPersonasImportantes": ["Recuerda con mucho carino a su marido"],
+        "valoresEIdentidad": ["Valora el carino, los detalles sencillos", "que se tenga en cuenta su historia personal"]
+    }
+}

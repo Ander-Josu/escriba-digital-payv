@@ -1,0 +1,76 @@
+﻿# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+tmp_pytest/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Environment variables and local secrets
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# Local/generated data: do not upload real interviews or generated reports
+data/raw/
+data/interim/
+data/processed/
+data/outputs/
+outputs/
+
+# Keep evaluation fixtures versioned
+data/evaluation/reports/
+!data/evaluation/
+!data/evaluation/casos_payv.csv
+!data/evaluation/campos_esperados_payv.csv
+!data/evaluation/generated_examples/
+!data/evaluation/generated_examples/*.json
+
+# Local binaries, models and heavy generated artifacts
+bin/ffmpeg/
+*.wav
+*.mp3
+*.m4a
+*.webm
+*.mp4
+*.zip
+*.npy
+*.pkl
+
+# Legacy/local material not part of the GitHub release
+archive/
+snomed/
+presentaciones/
+docs/*.docx
+
+# OS/editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Runtime artifacts and private exports
+.uv-cache/
+.runtime/
+data/generated/
+logs/
+*.log
+audios_grabados/
+transcripciones/
+informes_pdf/
+informes_docx/
+*.docx
+*.pdf
+!templates/Proyecto_PAyV.pdf
+*.tmp
+*.bak
+*.pt
+*.safetensors

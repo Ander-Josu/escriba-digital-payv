@@ -1,0 +1,30 @@
+{
+    "nombreCompleto": "Manuel Berrio Santos",
+    "comoQuiereQueLeLlamen": "Manuel",
+    "fechaNacimiento": "9 de noviembre de 1936",
+    "edad": "89",
+    "idiomaPreferente": "",
+    "unidadConvivencia": "",
+    "profesionalReferencia": "",
+    "fechaElaboracion": "15/05/2026",
+    "resumenHistoriaVida": "Manuel tiene una identidad muy vinculada al trabajo, la autonomia, el taller mecanico y sus recuerdos del puerto y la pesca.",
+    "lugarNacimientoYOtrosLugaresImportantes": "Nacio en Lekeitio y vive desde hace mas de cuarenta anos en Durango.",
+    "familiaYPersonasImportantes": "Esta casado con Pilar y tiene tres hijos: Hector, Mikel y Roberto.",
+    "trabajoYRolesSignificativos": "Trabajo como mecanico y de joven ayudo a su padre en tareas relacionadas con la pesca.",
+    "aficionesGustosIntereses": "Le gusta levantarse temprano, afeitarse, vestir arreglado, tomar cafe, leer el periodico, hablar de futbol y seguir al Athletic Club.",
+    "fortalezasYCapacidades": "Se define como responsable, trabajador y autonomo, aunque necesita apoyo en desplazamientos largos.",
+    "valoresEIdentidad": "Valora su autonomia, su imagen cuidada y ser tratado como una persona adulta.",
+    "evidencias": {
+        "nombreCompleto": ["La persona usuaria se llama Manuel Berrio Santos"],
+        "comoQuiereQueLeLlamen": ["le gusta que le llamen Manuel"],
+        "fechaNacimiento": ["Nacio el 9 de noviembre de 1936 en Lekeitio"],
+        "edad": ["Tiene 89 anos"],
+        "resumenHistoriaVida": ["Trabajo muchos anos como mecanico", "Recuerda el puerto, las redes y los barcos con mucho carino"],
+        "lugarNacimientoYOtrosLugaresImportantes": ["Nacio el 9 de noviembre de 1936 en Lekeitio", "viviendo en Durango"],
+        "familiaYPersonasImportantes": ["Esta casado con Pilar", "tiene tres hijos: Hector, Mikel y Roberto"],
+        "trabajoYRolesSignificativos": ["Trabajo muchos anos como mecanico", "ayudo a su padre en tareas relacionadas con la pesca"],
+        "aficionesGustosIntereses": ["Le gusta levantarse temprano", "Es seguidor del Athletic Club"],
+        "fortalezasYCapacidades": ["Se define como responsable, trabajador", "siempre ha sido muy autonomo"],
+        "valoresEIdentidad": ["siempre ha sido muy autonomo", "No le gustan las actividades infantiles o demasiado dirigidas"]
+    }
+}

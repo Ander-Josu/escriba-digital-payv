@@ -1,0 +1,29 @@
+{
+    "nombreCompleto": "Carmen Echevarria Ruiz",
+    "comoQuiereQueLeLlamen": "Carmen",
+    "fechaNacimiento": "22 de marzo de 1941",
+    "edad": "85",
+    "idiomaPreferente": "",
+    "unidadConvivencia": "",
+    "profesionalReferencia": "",
+    "fechaElaboracion": "15/05/2026",
+    "resumenHistoriaVida": "Carmen vivio vinculada al cuidado de la casa, la familia y el caserio familiar. Valora mantener rutinas tranquilas y ser tratada con respeto.",
+    "lugarNacimientoYOtrosLugaresImportantes": "Nacio en Llodio y vive desde hace anos en Dima.",
+    "familiaYPersonasImportantes": "Esta viuda. Sus hijos Inaki y Maite son personas importantes; Maite la llama casi todos los dias e Inaki la visita los domingos.",
+    "trabajoYRolesSignificativos": "Se encargo del cuidado de la casa y ayudo en el caserio familiar.",
+    "aficionesGustosIntereses": "Le gusta desayunar cafe con leche y tostada, leer el periodico, escuchar la radio, la cocina tradicional, los boleros y la musica vasca.",
+    "fortalezasYCapacidades": "",
+    "valoresEIdentidad": "Valora el respeto, la intimidad y que no entren en su habitacion sin llamar ni la presionen para participar en actos religiosos.",
+    "evidencias": {
+        "nombreCompleto": ["La persona se llama Carmen Echevarria Ruiz"],
+        "comoQuiereQueLeLlamen": ["prefiere que la llamen Carmen"],
+        "fechaNacimiento": ["Nacio el 22 de marzo de 1941 en Llodio"],
+        "edad": ["Tiene 85 anos"],
+        "resumenHistoriaVida": ["Carmen se encargo durante muchos anos del cuidado de la casa", "ayudo en el caserio familiar cuando era joven"],
+        "lugarNacimientoYOtrosLugaresImportantes": ["Nacio el 22 de marzo de 1941 en Llodio", "vive desde hace muchos anos en Dima"],
+        "familiaYPersonasImportantes": ["Tiene dos hijos, Inaki y Maite", "Maite la llama casi todos los dias"],
+        "trabajoYRolesSignificativos": ["se encargo durante muchos anos del cuidado de la casa", "ayudo en el caserio familiar"],
+        "aficionesGustosIntereses": ["Le gusta levantarse tranquila, desayunar cafe con leche y tostada", "Disfruta con la cocina tradicional, los boleros y la musica vasca"],
+        "valoresEIdentidad": ["No le gusta que entren en su habitacion sin llamar", "Valora que la traten con respeto"]
+    }
+}
