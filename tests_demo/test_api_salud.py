@@ -21,3 +21,10 @@ def test_pantalla_inicio_se_sirve():
     assert respuesta.status_code == 200
     assert "Escriba digital PAyV" in respuesta.text
     assert "Nuevo PAyV" in respuesta.text
+
+
+
+def test_interfaz_no_se_guarda_en_cache():
+    respuesta = cliente.get("/app.js")
+    assert respuesta.status_code == 200
+    assert respuesta.headers["cache-control"] == "no-store"

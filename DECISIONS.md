@@ -18,6 +18,14 @@ Registro breve de decisiones técnicas y funcionales. Cada entrada indica fecha,
 - **Decisión:** separar los tests de la demo de los de `tests/` (Streamlit).
 - **Motivo:** el entorno de la demo no instala las dependencias de la app original.
 
+## 2026-12-04 — Pruebas en el móvil durante el desarrollo
+- **Decisión:** el móvil accede al portátil por la red local (punto de acceso del propio móvil) en `http://IP:8000`. El micrófono se habilita con el flag de Chrome `unsafely-treat-insecure-origin-as-secure`, solo para esa dirección.
+- **Motivo:** no exponer nada a Internet mientras desarrollamos. Si la IP cambia, hay que actualizar el flag. Para demos sin portátil haremos falta HTTPS real (fase de despliegue).
+
+## 2026-12-04 — Sin caché en desarrollo
+- **Decisión:** el backend envía `Cache-Control: no-store` en todas las respuestas, y `index.html` carga `app.js?v=N`.
+- **Motivo:** Chrome en Android seguía usando versiones antiguas de `app.js`. Al desplegar habrá que revisarlo, porque una PWA instalada necesita caché controlada mediante el service worker.
+
 ## Pendientes
 - Proveedor de transcripción y de modelo de lenguaje (coste, calidad, castellano/euskera).
 - Modelo de datos por aportaciones (fuente, evidencia, estado) y estructura de apartados del PAyV.

@@ -6,7 +6,7 @@ Las funcionalidades se irán añadiendo por fases.
 
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 
 VERSION_DEMO = "0.1.0"
@@ -17,6 +17,14 @@ app = FastAPI(
     version=VERSION_DEMO,
     description="Demostrador con casos ficticios. No apto para datos reales.",
 )
+
+
+@app.middleware("http")
+async def sin_cache_en_desarrollo(request: Request, call_next):
+    """Evita que el navegador del móvil use versiones antiguas de la interfaz."""
+    respuesta = await call_next(request)
+    respuesta.headers["Cache-Control"] = "no-store"
+    return respuesta
 
 
 @app.get("/api/salud")
