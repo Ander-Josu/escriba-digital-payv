@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1f4e5f">
+  <title>Escriba digital PAyV</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="cabecera">
+    <h1>Escriba digital PAyV</h1>
+    <p class="subtitulo">Demostrador · solo casos ficticios</p>
+  </header>
+
+  <main class="contenido">
+    <p id="estado-servidor" class="estado estado--comprobando">Comprobando conexión…</p>
+
+    <nav class="menu" aria-label="Opciones principales">
+      <button class="boton" type="button" data-accion="nuevo">Nuevo PAyV</button>
+      <button class="boton" type="button" data-accion="actualizar">Actualizar PAyV</button>
+      <button class="boton" type="button" data-accion="consultar">Consultar documentos</button>
+      <button class="boton boton--secundario" type="button" data-accion="demo">Modo demostración</button>
+    </nav>
+
+    <p id="aviso" class="aviso" role="status" aria-live="polite"></p>
+  </main>
+
+  <footer class="pie">
+    Los borradores generados requieren siempre revisión profesional.
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
