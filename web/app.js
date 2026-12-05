@@ -18,6 +18,9 @@ const botonEnviar = document.getElementById("boton-enviar");
 const botonDescartar = document.getElementById("boton-descartar");
 const botonVolver = document.getElementById("boton-volver");
 const resultadoEnvio = document.getElementById("resultado-envio");
+const bloqueTranscripcion = document.getElementById("bloque-transcripcion");
+const textoTranscripcion = document.getElementById("texto-transcripcion");
+const datosTranscripcion = document.getElementById("datos-transcripcion");
 
 // --- Estado de la grabación ---
 let grabador = null;
@@ -98,9 +101,10 @@ function formatearTiempo(milisegundos) {
   return `${mm}:${ss}`;
 }
 
-function ponerEstado(texto, grabando = false) {
+// tipo: "" | "grabando" | "procesando" | "ok" | "error"
+function ponerEstado(texto, tipo = "") {
   estadoGrabacion.textContent = texto;
-  estadoGrabacion.className = grabando ? "estado-grabacion estado-grabacion--grabando" : "estado-grabacion";
+  estadoGrabacion.className = tipo ? `estado-grabacion estado-grabacion--${tipo}` : "estado-grabacion";
 }
 
 function reiniciarGrabacion() {
@@ -115,12 +119,15 @@ function reiniciarGrabacion() {
   bloqueRevision.hidden = true;
   botonEnviar.disabled = false;
   resultadoEnvio.textContent = "";
+  bloqueTranscripcion.hidden = true;
+  textoTranscripcion.value = "";
+  datosTranscripcion.textContent = "";
   ponerEstado("Preparado para grabar");
 }
 
 botonGrabar.addEventListener("click", async () => {
   if (!microfonoDisponible()) {
-    ponerEstado("El micrófono no está disponible en esta conexión.");
+    ponerEstado("El micrófono no está disponible en esta conexión.", "error");
     return;
   }
   try {
@@ -140,7 +147,7 @@ botonGrabar.addEventListener("click", async () => {
       reproductor.src = URL.createObjectURL(audioGrabado);
       botonDetener.hidden = true;
       bloqueRevision.hidden = false;
-      ponerEstado(`Grabación terminada (${formatearTiempo(Date.now() - inicioGrabacion)}). Escúchala antes de enviarla.`);
+      ponerEstado(`Grabación terminada (${formatearTiempo(Date.now() - inicioGrabacion)}). Escúchala antes de transcribirla.`);
     });
 
     grabador.start();
@@ -151,12 +158,12 @@ botonGrabar.addEventListener("click", async () => {
 
     botonGrabar.hidden = true;
     botonDetener.hidden = false;
-    ponerEstado("Grabando…", true);
+    ponerEstado("Grabando…", "grabando");
   } catch (error) {
     if (error.name === "NotAllowedError") {
-      ponerEstado("Permiso de micrófono denegado. Actívalo en los ajustes del sitio en Chrome.");
+      ponerEstado("Permiso de micrófono denegado. Actívalo en los ajustes del sitio en Chrome.", "error");
     } else {
-      ponerEstado(`No se pudo iniciar la grabación (${error.name}).`);
+      ponerEstado(`No se pudo iniciar la grabación (${error.name}).`, "error");
     }
   }
 });
@@ -167,27 +174,35 @@ botonDetener.addEventListener("click", () => {
 
 botonDescartar.addEventListener("click", reiniciarGrabacion);
 
-// --- Envío al servidor (prueba: el servidor no guarda el audio) ---
+// --- Transcripción (el servidor procesa el audio en memoria y no lo guarda) ---
 botonEnviar.addEventListener("click", async () => {
   if (!audioGrabado) return;
   botonEnviar.disabled = true;
-  ponerEstado("Enviando audio…");
+  botonDescartar.disabled = true;
+  resultadoEnvio.textContent = "";
+  ponerEstado("Transcribiendo… puede tardar unos segundos", "procesando");
 
   const extension = audioGrabado.type.includes("mp4") ? "m4a" : audioGrabado.type.includes("ogg") ? "ogg" : "webm";
   const formulario = new FormData();
   formulario.append("audio", audioGrabado, `grabacion.${extension}`);
 
   try {
-    const respuesta = await fetch("/api/audio/prueba", { method: "POST", body: formulario });
-    const datos = await respuesta.json();
-    if (!respuesta.ok) throw new Error(datos.detail || `HTTP ${respuesta.status}`);
-    const kb = (datos.bytes / 1024).toFixed(1);
-    ponerEstado("Audio recibido por el servidor");
-    resultadoEnvio.textContent = `Formato: ${datos.tipo} · Tamaño: ${kb} KB · Guardado: no`;
+    const respuesta = await fetch("/api/transcribir", { method: "POST", body: formulario });
+    const datos = await respuesta.json().catch(() => ({}));
+    if (!respuesta.ok) throw new Error(datos.detail || `Error del servidor (HTTP ${respuesta.status})`);
+
+    textoTranscripcion.value = datos.texto;
+    const minutos = formatearTiempo(datos.duracion_segundos * 1000);
+    datosTranscripcion.textContent =
+      `Audio de ${minutos} · procesado en ${datos.segundos_proceso} s · ${datos.proveedor} / ${datos.modelo}`;
+    bloqueTranscripcion.hidden = false;
+    ponerEstado("✓ Transcripción lista. Revísala.", "ok");
   } catch (error) {
-    ponerEstado("Error al enviar el audio");
+    ponerEstado("✗ No se pudo transcribir", "error");
     resultadoEnvio.textContent = String(error.message || error);
     botonEnviar.disabled = false;
+  } finally {
+    botonDescartar.disabled = false;
   }
 });
 

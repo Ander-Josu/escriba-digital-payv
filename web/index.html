@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#1f4e5f">
   <title>Escriba digital PAyV</title>
-  <link rel="stylesheet" href="styles.css?v=3">
+  <link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body>
   <header class="cabecera">
@@ -44,12 +44,19 @@
       <div id="bloque-revision" hidden>
         <audio id="reproductor" controls class="reproductor"></audio>
         <div class="menu">
-          <button id="boton-enviar" class="boton" type="button">Enviar al servidor</button>
+          <button id="boton-enviar" class="boton" type="button">Transcribir</button>
           <button id="boton-descartar" class="boton boton--secundario" type="button">Descartar y volver a grabar</button>
         </div>
       </div>
 
       <p id="resultado-envio" class="aviso" role="status" aria-live="polite"></p>
+
+      <div id="bloque-transcripcion" hidden>
+        <h3 class="subtitulo-pantalla">Transcripción</h3>
+        <p class="ayuda">Revisa el texto y corrige los errores antes de continuar.</p>
+        <textarea id="texto-transcripcion" class="texto-transcripcion" rows="10"></textarea>
+        <p id="datos-transcripcion" class="ayuda"></p>
+      </div>
 
       <button id="boton-volver" class="boton boton--enlace" type="button">← Volver al inicio</button>
     </section>
@@ -59,6 +66,6 @@
     Los borradores generados requieren siempre revisión profesional.
   </footer>
 
-  <script src="app.js?v=3"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>

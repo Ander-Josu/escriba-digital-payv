@@ -76,7 +76,6 @@ body {
   text-align: center;
 }
 
-
 /* --- Pantalla de grabación --- */
 .titulo-pantalla { margin: 0 0 8px; font-size: 1.3rem; }
 .ayuda { margin: 0 0 20px; font-size: 0.9rem; color: var(--color-suave); }
@@ -107,3 +106,22 @@ body {
 .boton--enlace:active { background: transparent; text-decoration: underline; }
 
 .boton:disabled { opacity: 0.55; cursor: wait; }
+
+
+/* --- Transcripción --- */
+.subtitulo-pantalla { margin: 24px 0 4px; font-size: 1.15rem; }
+.texto-transcripcion {
+  width: 100%;
+  padding: 12px;
+  border: 2px solid #c9d3d8;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.5;
+  background: #fff;
+  resize: vertical;
+}
+.texto-transcripcion:focus { outline: none; border-color: var(--color-principal); }
+.estado-grabacion--ok { color: var(--color-ok); }
+.estado-grabacion--error { color: var(--color-error); }
+.estado-grabacion--procesando { color: var(--color-principal); }

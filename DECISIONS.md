@@ -34,6 +34,10 @@ Registro breve de decisiones técnicas y funcionales. Cada entrada indica fecha,
 - **Decisión:** usar el plan gratuito de Groq (Whisper Large v3 para transcribir y un modelo de lenguaje grande para redactar), detrás de una interfaz intercambiable.
 - **Motivo:** mantener el coste en cero. Whisper no separa hablantes: la IA deducirá los papeles por el contexto y el profesional podrá corregirlos.
 
+## 2026-12-05 — Transcripción con Groq (Whisper Large v3)
+- **Decisión:** módulo `api/transcripcion.py` con proveedor intercambiable; endpoint `/api/transcribir`. El audio se procesa en memoria y no se guarda. La clave va solo en `.env` (`GROQ_API_KEY`) y se comprueba con `scripts/comprobar_groq.py`.
+- **Resultado probado:** 24 s de audio transcritos en 0,9 s, con buena fidelidad. Errores: «Zanuri» en lugar de «Zeanuri» (corregido a mano) y «Arantxa» en lugar de «Arantza». Reconoció «Nerea». El texto es editable; mejora prevista: pasar nombres y lugares conocidos como pista al transcribir.
+
 ## Pendientes
 - Proveedor de transcripción y de modelo de lenguaje (coste, calidad, castellano/euskera).
 - Modelo de datos por aportaciones (fuente, evidencia, estado) y estructura de apartados del PAyV.
