@@ -38,6 +38,12 @@ Registro breve de decisiones técnicas y funcionales. Cada entrada indica fecha,
 - **Decisión:** módulo `api/transcripcion.py` con proveedor intercambiable; endpoint `/api/transcribir`. El audio se procesa en memoria y no se guarda. La clave va solo en `.env` (`GROQ_API_KEY`) y se comprueba con `scripts/comprobar_groq.py`.
 - **Resultado probado:** 24 s de audio transcritos en 0,9 s, con buena fidelidad. Errores: «Zanuri» en lugar de «Zeanuri» (corregido a mano) y «Arantxa» en lugar de «Arantza». Reconoció «Nerea». El texto es editable; mejora prevista: pasar nombres y lugares conocidos como pista al transcribir.
 
+## 2026-12-05 — Generación del borrador PAyV
+- **Decisión:** se usan los 15 campos de la plantilla `Proyecto_PAyV.pdf`, sin añadir apartados. Todo se redacta en primera persona; si la transcripción dice expresamente que un dato lo aporta otra persona, se indica («Mi sobrina cuenta que…») y va a «pendientes de confirmar». Las rutinas y preferencias del día a día van en «Aficiones, gustos e intereses».
+- **Implementación:** `api/generacion.py` con Groq (`openai/gpt-oss-120b`), salida JSON con esquema estricto y validación Pydantic. Comprobaciones independientes de la IA: evidencias literales, omisiones de frases y datos duplicados, que generan avisos para el profesional.
+- **Resultado probado:** caso Arantza correcto en unos 5,5 s. Caso de la sobrina con la atribución correcta; la música de los sesenta cayó una vez en la historia de vida (ajustado en las instrucciones, pendiente de volver a probar).
+- **Futuro:** registrar quién y cuándo (fecha y hora) crea o modifica cada PAyV.
+
 ## Pendientes
 - Proveedor de transcripción y de modelo de lenguaje (coste, calidad, castellano/euskera).
 - Modelo de datos por aportaciones (fuente, evidencia, estado) y estructura de apartados del PAyV.
