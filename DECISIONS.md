@@ -20,13 +20,22 @@ Registro breve de decisiones técnicas y funcionales. Cada entrada indica fecha,
 
 ## 2026-12-04 — Pruebas en el móvil durante el desarrollo
 - **Decisión:** el móvil accede al portátil por la red local (punto de acceso del propio móvil) en `http://IP:8000`. El micrófono se habilita con el flag de Chrome `unsafely-treat-insecure-origin-as-secure`, solo para esa dirección.
-- **Motivo:** no exponer nada a Internet mientras desarrollamos. Si la IP cambia, hay que actualizar el flag. Para demos sin portátil haremos falta HTTPS real (fase de despliegue).
+- **Motivo:** no exponer nada a Internet mientras desarrollamos. Si la IP cambia, hay que actualizar el flag. Para demos sin portátil hará falta HTTPS real (fase de despliegue).
 
 ## 2026-12-04 — Sin caché en desarrollo
 - **Decisión:** el backend envía `Cache-Control: no-store` en todas las respuestas, y `index.html` carga `app.js?v=N`.
 - **Motivo:** Chrome en Android seguía usando versiones antiguas de `app.js`. Al desplegar habrá que revisarlo, porque una PWA instalada necesita caché controlada mediante el service worker.
 
+## 2026-12-05 — Grabación de audio en el navegador
+- **Decisión:** grabación con MediaRecorder (webm/opus preferente), revisión antes de enviar y endpoint de prueba `/api/audio/prueba` que no guarda el audio. Límite de 25 MB (unos 20–25 minutos a ~1 MB/min).
+- **Motivo:** validar la captura antes de integrar la transcripción. Probado en el portátil (localhost): 2 minutos ≈ 2,1 MB.
+
+## 2026-12-05 — Proveedor de IA sin coste
+- **Decisión:** usar el plan gratuito de Groq (Whisper Large v3 para transcribir y un modelo de lenguaje grande para redactar), detrás de una interfaz intercambiable.
+- **Motivo:** mantener el coste en cero. Whisper no separa hablantes: la IA deducirá los papeles por el contexto y el profesional podrá corregirlos.
+
 ## Pendientes
 - Proveedor de transcripción y de modelo de lenguaje (coste, calidad, castellano/euskera).
 - Modelo de datos por aportaciones (fuente, evidencia, estado) y estructura de apartados del PAyV.
 - Aviso `StarletteDeprecationWarning` sobre `httpx` en el cliente de tests: revisar al actualizar dependencias.
+- Acceso desde el móvil por el túnel de Cloudflare: funciona en el portátil, pero el móvil con datos móviles da «No se puede acceder a este sitio web».

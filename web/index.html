@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#1f4e5f">
   <title>Escriba digital PAyV</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=3">
 </head>
 <body>
   <header class="cabecera">
@@ -17,20 +17,48 @@
     <p id="estado-servidor" class="estado estado--comprobando">Comprobando conexión…</p>
     <p id="estado-microfono" class="estado estado--comprobando">Comprobando micrófono…</p>
 
-    <nav class="menu" aria-label="Opciones principales">
-      <button class="boton" type="button" data-accion="nuevo">Nuevo PAyV</button>
-      <button class="boton" type="button" data-accion="actualizar">Actualizar PAyV</button>
-      <button class="boton" type="button" data-accion="consultar">Consultar documentos</button>
-      <button class="boton boton--secundario" type="button" data-accion="demo">Modo demostración</button>
-    </nav>
+    <!-- Pantalla de inicio -->
+    <section id="pantalla-inicio">
+      <nav class="menu" aria-label="Opciones principales">
+        <button class="boton" type="button" data-accion="nuevo">Nuevo PAyV</button>
+        <button class="boton" type="button" data-accion="actualizar">Actualizar PAyV</button>
+        <button class="boton" type="button" data-accion="consultar">Consultar documentos</button>
+        <button class="boton boton--secundario" type="button" data-accion="demo">Modo demostración</button>
+      </nav>
+      <p id="aviso" class="aviso" role="status" aria-live="polite"></p>
+    </section>
 
-    <p id="aviso" class="aviso" role="status" aria-live="polite"></p>
+    <!-- Pantalla de grabación -->
+    <section id="pantalla-grabacion" hidden>
+      <h2 class="titulo-pantalla">Grabar aportación</h2>
+      <p class="ayuda">Usa solo casos ficticios. No grabes a otras personas sin su autorización.</p>
+
+      <p id="estado-grabacion" class="estado-grabacion" role="status" aria-live="polite">Preparado para grabar</p>
+      <p id="cronometro" class="cronometro">00:00</p>
+
+      <div class="menu">
+        <button id="boton-grabar" class="boton boton--grabar" type="button">● Empezar a grabar</button>
+        <button id="boton-detener" class="boton" type="button" hidden>■ Detener</button>
+      </div>
+
+      <div id="bloque-revision" hidden>
+        <audio id="reproductor" controls class="reproductor"></audio>
+        <div class="menu">
+          <button id="boton-enviar" class="boton" type="button">Enviar al servidor</button>
+          <button id="boton-descartar" class="boton boton--secundario" type="button">Descartar y volver a grabar</button>
+        </div>
+      </div>
+
+      <p id="resultado-envio" class="aviso" role="status" aria-live="polite"></p>
+
+      <button id="boton-volver" class="boton boton--enlace" type="button">← Volver al inicio</button>
+    </section>
   </main>
 
   <footer class="pie">
     Los borradores generados requieren siempre revisión profesional.
   </footer>
 
-  <script src="app.js?v=2"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>

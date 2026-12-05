@@ -75,3 +75,35 @@ body {
   color: var(--color-suave);
   text-align: center;
 }
+
+
+/* --- Pantalla de grabación --- */
+.titulo-pantalla { margin: 0 0 8px; font-size: 1.3rem; }
+.ayuda { margin: 0 0 20px; font-size: 0.9rem; color: var(--color-suave); }
+
+.estado-grabacion { margin: 0; font-weight: 600; }
+.estado-grabacion--grabando { color: var(--color-error); }
+
+.cronometro {
+  margin: 4px 0 20px;
+  font-size: 2.6rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.boton--grabar { background: var(--color-error); }
+.boton--grabar:active { background: #8c1d18; }
+
+.reproductor { width: 100%; margin: 20px 0 14px; }
+
+.boton--enlace {
+  margin-top: 24px;
+  min-height: 48px;
+  background: transparent;
+  color: var(--color-principal);
+  border: 0;
+  padding-left: 0;
+}
+.boton--enlace:active { background: transparent; text-decoration: underline; }
+
+.boton:disabled { opacity: 0.55; cursor: wait; }

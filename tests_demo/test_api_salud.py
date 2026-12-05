@@ -28,3 +28,21 @@ def test_interfaz_no_se_guarda_en_cache():
     respuesta = cliente.get("/app.js")
     assert respuesta.status_code == 200
     assert respuesta.headers["cache-control"] == "no-store"
+
+
+
+def test_audio_prueba_devuelve_formato_y_tamano_sin_guardar():
+    archivos = {"audio": ("grabacion.webm", b"\x1a\x45\xdf\xa3datos", "audio/webm")}
+    respuesta = cliente.post("/api/audio/prueba", files=archivos)
+    assert respuesta.status_code == 200
+    datos = respuesta.json()
+    assert datos["recibido"] is True
+    assert datos["tipo"] == "audio/webm"
+    assert datos["bytes"] == 9
+    assert datos["guardado"] is False
+
+
+def test_audio_vacio_se_rechaza():
+    archivos = {"audio": ("grabacion.webm", b"", "audio/webm")}
+    respuesta = cliente.post("/api/audio/prueba", files=archivos)
+    assert respuesta.status_code == 400
