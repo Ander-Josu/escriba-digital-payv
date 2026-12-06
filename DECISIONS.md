@@ -44,8 +44,17 @@ Registro breve de decisiones técnicas y funcionales. Cada entrada indica fecha,
 - **Resultado probado:** caso Arantza correcto en unos 5,5 s. Caso de la sobrina con la atribución correcta; la música de los sesenta cayó una vez en la historia de vida (ajustado en las instrucciones, pendiente de volver a probar).
 - **Futuro:** registrar quién y cuándo (fecha y hora) crea o modifica cada PAyV.
 
+## 2026-12-06 — Revisión profesional y PDF
+- **Decisión:** pantalla de revisión con los 15 campos editables agrupados como la plantilla, respaldo literal bajo cada campo, avisos y pendientes. El PDF solo se genera si el profesional marca la casilla de revisión (también lo exige el servidor). Se genera en memoria y no se guarda.
+- **PDF:** la plantilla limita cada campo a 100 caracteres (`/MaxLen`). Al generar el PDF se quita el límite y, si hace falta, se reduce la letra de 12 a un mínimo de 9 puntos. La plantilla original no se modifica.
+- **Groq gratuito:** 8.000 tokens por minuto y 200.000 al día para `gpt-oss-120b` (unas 30–40 generaciones al día). Se usa razonamiento «bajo» y un tope de 3.500 tokens de respuesta. Si Groq rechaza el modo estricto (HTTP 400), se reintenta en modo flexible y después en JSON simple; Pydantic valida siempre.
+- **Probado:** caso Miren (1 min 14 s de audio): borrador en 4,2 s; avisos de omisión correctos para salud, medicación y la preferencia de aseo íntimo (después se ajustaron las instrucciones para no omitirla).
+
 ## Pendientes
 - Proveedor de transcripción y de modelo de lenguaje (coste, calidad, castellano/euskera).
 - Modelo de datos por aportaciones (fuente, evidencia, estado) y estructura de apartados del PAyV.
 - Aviso `StarletteDeprecationWarning` sobre `httpx` en el cliente de tests: revisar al actualizar dependencias.
 - Acceso desde el móvil por el túnel de Cloudflare: funciona en el portátil, pero el móvil con datos móviles da «No se puede acceder a este sitio web».
+- Información de salud, apoyos y medicación: la plantilla no tiene apartados; hoy genera avisos de omisión. Decidir si se añade apartado o va a otro documento.
+- Registrar quién y cuándo crea o modifica cada PAyV.
+- Actualización de un PAyV existente con un segundo audio y comparación de versiones.

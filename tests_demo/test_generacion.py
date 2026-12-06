@@ -136,3 +136,47 @@ def test_resumen_de_historia_puede_repetir():
 
     frase = "Trabajé durante treinta años en una panadería."
     assert comprobar_duplicados({"resumenHistoriaVida": frase, "trabajoYRolesSignificativos": frase}) == []
+
+
+def test_si_groq_rechaza_el_modo_estricto_se_prueba_el_siguiente(monkeypatch):
+    import json as _json
+
+    import httpx
+
+    from api import generacion
+
+    valida = RespuestaModelo(
+        campos=CamposPAYV(**{**VACIOS, "edad": "84"}),
+        evidencias=EvidenciasPAYV(**SIN_EVIDENCIAS),
+        pendientesDeConfirmar=[],
+        noMencionado=[],
+    ).model_dump()
+    modos = []
+
+    def falso_post(url, headers, json, timeout):
+        estricto = json["response_format"].get("json_schema", {}).get("strict")
+        modos.append(estricto)
+        peticion = httpx.Request("POST", url)
+        if estricto:
+            return httpx.Response(400, json={"error": {"code": "json_validate_failed", "message": "x"}}, request=peticion)
+        contenido = {"choices": [{"message": {"content": _json.dumps(valida)}}]}
+        return httpx.Response(200, json=contenido, request=peticion)
+
+    monkeypatch.setattr(generacion.httpx, "post", falso_post)
+    resultado = generacion.GeneradorGroq(clave="x").generar("texto")
+    assert resultado.campos.edad == "84"
+    assert modos == [True, False]
+
+
+def test_si_todos_los_modos_fallan_se_informa_al_usuario(monkeypatch):
+    import httpx
+    import pytest
+
+    from api import generacion
+
+    def falso_post(url, headers, json, timeout):
+        return httpx.Response(400, json={"error": {"message": "x"}}, request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(generacion.httpx, "post", falso_post)
+    with pytest.raises(generacion.ErrorGeneracion):
+        generacion.GeneradorGroq(clave="x").generar("texto")

@@ -125,3 +125,41 @@ body {
 .estado-grabacion--ok { color: var(--color-ok); }
 .estado-grabacion--error { color: var(--color-error); }
 .estado-grabacion--procesando { color: var(--color-principal); }
+
+
+/* --- Borrador del PAyV --- */
+#boton-generar { margin-top: 12px; }
+.aviso-borrador {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border-left: 4px solid #f2b705;
+  background: #fff8e1;
+  font-size: 0.9rem;
+}
+.caja { margin: 0 0 14px; padding: 10px 12px; border-radius: 10px; font-size: 0.92rem; }
+.caja ul { margin: 6px 0 0; padding-left: 20px; }
+.caja--aviso { background: #fdecea; border: 1px solid #f5c2bd; }
+.caja--pendiente { background: #e8f1f5; border: 1px solid #bcd3de; }
+
+.bloque-payv { margin: 18px 0 6px; padding: 10px 0 0; min-width: 0; border: 0; border-top: 2px solid var(--color-principal); }
+.bloque-payv h4 { margin: 0 0 8px; color: var(--color-principal); font-size: 1.05rem; }
+.campo-payv { display: block; margin: 0 0 14px; }
+.campo-payv span { display: block; font-weight: 600; font-size: 0.92rem; margin-bottom: 4px; }
+.campo-payv input,
+.campo-payv textarea {
+  width: 100%;
+  padding: 10px;
+  border: 2px solid #c9d3d8;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 1rem;
+  background: #fff;
+}
+.campo-payv textarea { resize: vertical; }
+.campo-payv input:focus,
+.campo-payv textarea:focus { outline: none; border-color: var(--color-principal); }
+.campo-payv .vacio { border-style: dashed; background: #fafbfc; }
+.evidencia { margin: 4px 0 0; font-size: 0.8rem; color: var(--color-suave); font-style: italic; }
+
+.confirmacion { display: flex; gap: 10px; align-items: flex-start; margin: 18px 0 12px; font-weight: 600; }
+.confirmacion input { width: 24px; height: 24px; flex: none; margin-top: 2px; }

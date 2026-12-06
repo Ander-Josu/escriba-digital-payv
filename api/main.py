@@ -5,15 +5,19 @@ Las funcionalidades se irán añadiendo por fases.
 """
 
 from dataclasses import asdict
+from datetime import date
 from pathlib import Path
 
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, HTTPException, Request, UploadFile
+from fastapi import Depends, FastAPI, HTTPException, Request, Response, UploadFile
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
 
 RAIZ_PROYECTO = Path(__file__).resolve().parents[1]
 load_dotenv(RAIZ_PROYECTO / ".env")  # antes de importar módulos que leen variables
 
+from api.documentos import generar_pdf_payv, nombre_archivo_pdf  # noqa: E402
+from api.generacion import ErrorGeneracion, Generador, generar_borrador, obtener_generador  # noqa: E402
 from api.transcripcion import ErrorTranscripcion, Transcriptor, obtener_transcriptor  # noqa: E402
 
 VERSION_DEMO = "0.1.0"
@@ -93,6 +97,55 @@ async def transcribir_audio(
     if not resultado.texto:
         raise HTTPException(status_code=422, detail="No se ha reconocido voz en el audio.")
     return asdict(resultado)
+
+
+class PeticionGeneracion(BaseModel):
+    transcripcion: str = Field(min_length=20, max_length=60_000)
+
+
+def generador_configurado() -> Generador:
+    """Dependencia de FastAPI: proveedor del modelo de lenguaje (sustituible en los tests)."""
+    try:
+        return obtener_generador()
+    except ErrorGeneracion as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
+
+
+@app.post("/api/generar-payv")
+def generar_payv(
+    peticion: PeticionGeneracion,
+    generador: Generador = Depends(generador_configurado),
+) -> dict:
+    """Propone un borrador del PAyV a partir de la transcripción revisada. Nunca lo valida."""
+    try:
+        return generar_borrador(peticion.transcripcion.strip(), generador)
+    except ErrorGeneracion as error:
+        raise HTTPException(status_code=502, detail=str(error)) from error
+
+
+class PeticionPDF(BaseModel):
+    payv: dict[str, str]
+    revisadoPorProfesional: bool = False
+
+
+@app.post("/api/pdf")
+def descargar_pdf(peticion: PeticionPDF) -> Response:
+    """Genera el PDF solo si un profesional ha confirmado la revisión del borrador."""
+    if not peticion.revisadoPorProfesional:
+        raise HTTPException(
+            status_code=400,
+            detail="El PDF solo se genera después de que un profesional confirme la revisión.",
+        )
+    try:
+        contenido = generar_pdf_payv(peticion.payv)
+    except FileNotFoundError as error:
+        raise HTTPException(status_code=500, detail=str(error)) from error
+    nombre = nombre_archivo_pdf(peticion.payv, date.today().isoformat())
+    return Response(
+        content=contenido,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{nombre}"'},
+    )
 
 
 # La interfaz se monta al final para que no tape las rutas /api.

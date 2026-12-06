@@ -21,6 +21,48 @@ const resultadoEnvio = document.getElementById("resultado-envio");
 const bloqueTranscripcion = document.getElementById("bloque-transcripcion");
 const textoTranscripcion = document.getElementById("texto-transcripcion");
 const datosTranscripcion = document.getElementById("datos-transcripcion");
+const botonGenerar = document.getElementById("boton-generar");
+const estadoGeneracion = document.getElementById("estado-generacion");
+const bloqueBorrador = document.getElementById("bloque-borrador");
+const cajaAvisos = document.getElementById("caja-avisos");
+const listaAvisos = document.getElementById("lista-avisos");
+const cajaPendientes = document.getElementById("caja-pendientes");
+const listaPendientes = document.getElementById("lista-pendientes");
+const formularioPayv = document.getElementById("formulario-payv");
+const noMencionado = document.getElementById("no-mencionado");
+const datosGeneracion = document.getElementById("datos-generacion");
+const casillaRevisado = document.getElementById("casilla-revisado");
+const botonPdf = document.getElementById("boton-pdf");
+const estadoPdf = document.getElementById("estado-pdf");
+
+// Estructura de la plantilla Proyecto_PAyV.pdf (15 campos en 5 bloques).
+const BLOQUES_PAYV = [
+  { titulo: "Datos básicos", campos: [
+    ["nombreCompleto", "Nombre completo", "corto"],
+    ["comoQuiereQueLeLlamen", "Cómo quiere que le llamen", "corto"],
+    ["fechaNacimiento", "Fecha de nacimiento", "corto"],
+    ["edad", "Edad", "corto"],
+    ["idiomaPreferente", "Idioma preferente", "corto"],
+    ["unidadConvivencia", "Unidad de convivencia", "corto"],
+    ["profesionalReferencia", "Profesional de referencia", "corto"],
+    ["fechaElaboracion", "Fecha de elaboración", "corto"],
+  ]},
+  { titulo: "1 · Quién soy", campos: [
+    ["resumenHistoriaVida", "Resumen de mi historia de vida", "largo"],
+    ["lugarNacimientoYOtrosLugaresImportantes", "Lugares importantes para mí", "largo"],
+  ]},
+  { titulo: "2 · Las personas de mi vida", campos: [
+    ["familiaYPersonasImportantes", "Familia y personas importantes", "largo"],
+    ["trabajoYRolesSignificativos", "Trabajo, roles y experiencias significativas", "largo"],
+  ]},
+  { titulo: "3 · Mi forma de disfrutar", campos: [
+    ["aficionesGustosIntereses", "Aficiones, gustos e intereses", "largo"],
+  ]},
+  { titulo: "4 · Mis capacidades y mi identidad", campos: [
+    ["fortalezasYCapacidades", "Fortalezas y capacidades", "largo"],
+    ["valoresEIdentidad", "Valores e identidad", "largo"],
+  ]},
+];
 
 // --- Estado de la grabación ---
 let grabador = null;
@@ -122,6 +164,7 @@ function reiniciarGrabacion() {
   bloqueTranscripcion.hidden = true;
   textoTranscripcion.value = "";
   datosTranscripcion.textContent = "";
+  reiniciarBorrador();
   ponerEstado("Preparado para grabar");
 }
 
@@ -203,6 +246,159 @@ botonEnviar.addEventListener("click", async () => {
     botonEnviar.disabled = false;
   } finally {
     botonDescartar.disabled = false;
+  }
+});
+
+// --- Borrador del PAyV (la IA propone; el profesional revisa y confirma) ---
+function reiniciarBorrador() {
+  bloqueBorrador.hidden = true;
+  formularioPayv.innerHTML = "";
+  listaAvisos.innerHTML = "";
+  listaPendientes.innerHTML = "";
+  cajaAvisos.hidden = true;
+  cajaPendientes.hidden = true;
+  noMencionado.textContent = "";
+  datosGeneracion.textContent = "";
+  casillaRevisado.checked = false;
+  botonPdf.disabled = true;
+  botonGenerar.disabled = false;
+  estadoGeneracion.textContent = "";
+  estadoPdf.textContent = "";
+}
+
+function ponerEstadoEn(elemento, texto, tipo = "") {
+  elemento.textContent = texto;
+  elemento.className = tipo ? `estado-grabacion estado-grabacion--${tipo}` : "estado-grabacion";
+}
+
+function rellenarLista(lista, caja, elementos) {
+  lista.innerHTML = "";
+  elementos.forEach((texto) => {
+    const item = document.createElement("li");
+    item.textContent = texto;
+    lista.appendChild(item);
+  });
+  caja.hidden = elementos.length === 0;
+}
+
+function pintarBorrador(borrador) {
+  formularioPayv.innerHTML = "";
+  BLOQUES_PAYV.forEach((bloque) => {
+    const seccion = document.createElement("fieldset");
+    seccion.className = "bloque-payv";
+    const titulo = document.createElement("h4");
+    titulo.textContent = bloque.titulo;
+    seccion.appendChild(titulo);
+
+    bloque.campos.forEach(([clave, etiqueta, tipo]) => {
+      const valor = borrador.payv[clave] || "";
+      const contenedor = document.createElement("label");
+      contenedor.className = "campo-payv";
+      const nombre = document.createElement("span");
+      nombre.textContent = etiqueta;
+      const control = document.createElement(tipo === "largo" ? "textarea" : "input");
+      control.name = clave;
+      control.value = valor;
+      if (tipo === "largo") control.rows = Math.max(2, Math.ceil(valor.length / 45));
+      if (!valor) {
+        control.classList.add("vacio");
+        control.placeholder = "Sin información en la grabación";
+      }
+      contenedor.append(nombre, control);
+
+      const fragmentos = (borrador.evidencias && borrador.evidencias[clave]) || [];
+      if (fragmentos.length) {
+        const evidencia = document.createElement("p");
+        evidencia.className = "evidencia";
+        evidencia.textContent = "Respaldo: " + fragmentos.map((f) => `«${f}»`).join(" · ");
+        contenedor.appendChild(evidencia);
+      }
+      seccion.appendChild(contenedor);
+    });
+    formularioPayv.appendChild(seccion);
+  });
+
+  rellenarLista(listaAvisos, cajaAvisos, borrador.avisos || []);
+  rellenarLista(listaPendientes, cajaPendientes, borrador.pendientesDeConfirmar || []);
+  noMencionado.textContent = (borrador.noMencionado || []).length
+    ? "Sin información en esta grabación: " + borrador.noMencionado.join(", ") + "."
+    : "";
+  datosGeneracion.textContent = `Generado en ${borrador.segundosProceso} s · ${borrador.modelo}`;
+  bloqueBorrador.hidden = false;
+}
+
+function leerFormulario() {
+  const datos = {};
+  formularioPayv.querySelectorAll("input, textarea").forEach((control) => {
+    datos[control.name] = control.value.trim();
+  });
+  return datos;
+}
+
+botonGenerar.addEventListener("click", async () => {
+  const texto = textoTranscripcion.value.trim();
+  if (texto.length < 20) {
+    ponerEstadoEn(estadoGeneracion, "La transcripción es demasiado corta para generar un borrador.", "error");
+    return;
+  }
+  reiniciarBorrador();
+  botonGenerar.disabled = true;
+  ponerEstadoEn(estadoGeneracion, "Generando el borrador… puede tardar unos segundos", "procesando");
+
+  try {
+    const respuesta = await fetch("/api/generar-payv", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ transcripcion: texto }),
+    });
+    const datos = await respuesta.json().catch(() => ({}));
+    if (!respuesta.ok) {
+      const detalle = Array.isArray(datos.detail) ? "Datos no válidos." : datos.detail;
+      throw new Error(detalle || `Error del servidor (HTTP ${respuesta.status})`);
+    }
+    pintarBorrador(datos);
+    ponerEstadoEn(estadoGeneracion, "✓ Borrador listo. Revísalo abajo.", "ok");
+    bloqueBorrador.scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (error) {
+    ponerEstadoEn(estadoGeneracion, "✗ " + String(error.message || error), "error");
+  } finally {
+    botonGenerar.disabled = false;
+  }
+});
+
+casillaRevisado.addEventListener("change", () => {
+  botonPdf.disabled = !casillaRevisado.checked;
+});
+
+botonPdf.addEventListener("click", async () => {
+  if (!casillaRevisado.checked) return;
+  botonPdf.disabled = true;
+  ponerEstadoEn(estadoPdf, "Preparando el PDF…", "procesando");
+  try {
+    const respuesta = await fetch("/api/pdf", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ payv: leerFormulario(), revisadoPorProfesional: true }),
+    });
+    if (!respuesta.ok) {
+      const datos = await respuesta.json().catch(() => ({}));
+      throw new Error(datos.detail || `Error del servidor (HTTP ${respuesta.status})`);
+    }
+    const archivo = await respuesta.blob();
+    const cabecera = respuesta.headers.get("Content-Disposition") || "";
+    const nombre = (cabecera.match(/filename="([^"]+)"/) || [])[1] || "PAyV.pdf";
+    const enlace = document.createElement("a");
+    enlace.href = URL.createObjectURL(archivo);
+    enlace.download = nombre;
+    document.body.appendChild(enlace);
+    enlace.click();
+    enlace.remove();
+    setTimeout(() => URL.revokeObjectURL(enlace.href), 10000);
+    ponerEstadoEn(estadoPdf, `✓ PDF descargado: ${nombre}`, "ok");
+  } catch (error) {
+    ponerEstadoEn(estadoPdf, "✗ " + String(error.message || error), "error");
+  } finally {
+    botonPdf.disabled = !casillaRevisado.checked;
   }
 });
 

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#1f4e5f">
   <title>Escriba digital PAyV</title>
-  <link rel="stylesheet" href="styles.css?v=4">
+  <link rel="stylesheet" href="styles.css?v=5">
 </head>
 <body>
   <header class="cabecera">
@@ -56,6 +56,36 @@
         <p class="ayuda">Revisa el texto y corrige los errores antes de continuar.</p>
         <textarea id="texto-transcripcion" class="texto-transcripcion" rows="10"></textarea>
         <p id="datos-transcripcion" class="ayuda"></p>
+        <button id="boton-generar" class="boton" type="button">Generar borrador del PAyV</button>
+        <p id="estado-generacion" class="estado-grabacion" role="status" aria-live="polite"></p>
+      </div>
+
+      <div id="bloque-borrador" hidden>
+        <h3 class="subtitulo-pantalla">Borrador del PAyV</h3>
+        <p class="aviso-borrador">BORRADOR generado con apoyo de IA. Revisa, corrige y completa cada apartado.
+          La IA no valida el documento.</p>
+
+        <div id="caja-avisos" class="caja caja--aviso" hidden>
+          <strong>Revisa estos avisos</strong>
+          <ul id="lista-avisos"></ul>
+        </div>
+
+        <div id="caja-pendientes" class="caja caja--pendiente" hidden>
+          <strong>Pendiente de confirmar con la persona</strong>
+          <ul id="lista-pendientes"></ul>
+        </div>
+
+        <form id="formulario-payv" class="formulario-payv"></form>
+
+        <p id="no-mencionado" class="ayuda"></p>
+        <p id="datos-generacion" class="ayuda"></p>
+
+        <label class="confirmacion">
+          <input id="casilla-revisado" type="checkbox">
+          He revisado el borrador con criterio profesional y confirmo su contenido.
+        </label>
+        <button id="boton-pdf" class="boton" type="button" disabled>Descargar PDF</button>
+        <p id="estado-pdf" class="estado-grabacion" role="status" aria-live="polite"></p>
       </div>
 
       <button id="boton-volver" class="boton boton--enlace" type="button">← Volver al inicio</button>
@@ -66,6 +96,6 @@
     Los borradores generados requieren siempre revisión profesional.
   </footer>
 
-  <script src="app.js?v=4"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>

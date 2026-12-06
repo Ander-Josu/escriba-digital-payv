@@ -8,6 +8,7 @@ en la transcripción y avisa de lo que no encaja.
 """
 
 import json
+import logging
 import os
 import re
 import time
@@ -19,6 +20,8 @@ import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from src.payv_schema import CAMPOS_PAYV, ETIQUETAS_CAMPOS
+
+registro = logging.getLogger("uvicorn.error")
 
 URL_GROQ_CHAT = "https://api.groq.com/openai/v1/chat/completions"
 MODELO_GROQ_TEXTO = os.getenv("GROQ_MODELO_TEXTO", "openai/gpt-oss-120b")
@@ -160,7 +163,9 @@ COMPLETITUD Y UBICACIÓN:
    - aficionesGustosIntereses: aficiones, gustos y también las preferencias y rutinas del día a
      día (horarios, comidas, aseo, descanso, dónde y con quién le gusta estar).
    - fortalezasYCapacidades: lo que puede hacer o decidir, si se menciona expresamente.
-   - valoresEIdentidad: valores, creencias y cómo quiere ser tratada.
+   - valoresEIdentidad: valores, creencias y prácticas religiosas, y cómo quiere ser tratada,
+     incluidas sus preferencias sobre intimidad y dignidad en los cuidados (por ejemplo, quién
+     prefiere que le atienda en el aseo). Estas preferencias nunca deben omitirse.
    Un gusto o afición que cuenta otra persona va igualmente en aficionesGustosIntereses
    (con la indicación de quién lo cuenta), no en la historia de vida ni en familia.
    Solo "resumenHistoriaVida" puede resumir hechos que aparezcan también en otros apartados.
@@ -263,41 +268,62 @@ class Generador(Protocol):
 class GeneradorGroq:
     """Modelo de lenguaje en Groq con salida JSON validada por esquema."""
 
-    def __init__(self, clave: str, modelo: str = MODELO_GROQ_TEXTO, timeout: float = 120, intentos: int = 2):
+    def __init__(self, clave: str, modelo: str = MODELO_GROQ_TEXTO, timeout: float = 120):
         self.clave = clave
         self.modelo = modelo
         self.timeout = timeout
-        self.intentos = intentos
 
-    def _peticion(self, transcripcion: str) -> dict:
+    # Modos de salida, de más a menos estricto. Si Groq rechaza uno (p. ej. 400
+    # json_validate_failed), se prueba el siguiente. Pydantic valida siempre el resultado.
+    MODOS = ("estricto", "flexible", "json_simple")
+
+    def _peticion(self, transcripcion: str, modo: str) -> dict:
+        esquema = _esquema_estricto(RespuestaModelo)
+        instrucciones = INSTRUCCIONES
+        if modo == "json_simple":
+            formato = {"type": "json_object"}
+            instrucciones += (
+                "\n\nResponde SOLO con un objeto JSON que siga exactamente este esquema:\n"
+                + json.dumps(esquema, ensure_ascii=False)
+            )
+        else:
+            formato = {
+                "type": "json_schema",
+                "json_schema": {"name": "borrador_payv", "strict": modo == "estricto", "schema": esquema},
+            }
         cuerpo = {
             "model": self.modelo,
             "temperature": 0,
             "messages": [
-                {"role": "system", "content": INSTRUCCIONES},
+                {"role": "system", "content": instrucciones},
                 {"role": "user", "content": f"TRANSCRIPCIÓN:\n\n{transcripcion}"},
             ],
-            "response_format": {
-                "type": "json_schema",
-                "json_schema": {
-                    "name": "borrador_payv",
-                    "strict": True,
-                    "schema": _esquema_estricto(RespuestaModelo),
-                },
-            },
+            "response_format": formato,
         }
+        # Plan gratuito de Groq: 8.000 tokens por minuto. Se limita el razonamiento interno
+        # y la longitud de la respuesta para que cada borrador quepa holgadamente.
+        cuerpo["max_completion_tokens"] = 3500
         if self.modelo.startswith("openai/gpt-oss"):
-            cuerpo["reasoning_effort"] = "medium"
+            cuerpo["reasoning_effort"] = "low"
         return cuerpo
+
+    @staticmethod
+    def _motivo_error(respuesta: httpx.Response) -> str:
+        """Extrae el motivo del error de Groq sin incluir contenido de la transcripción."""
+        try:
+            error = respuesta.json().get("error", {})
+            return f"{error.get('code') or error.get('type') or 'error'}: {str(error.get('message', ''))[:200]}"
+        except (ValueError, AttributeError):
+            return "respuesta sin detalle"
 
     def generar(self, transcripcion: str) -> RespuestaModelo:
         ultimo_error = "respuesta no válida"
-        for _ in range(self.intentos):
+        for modo in self.MODOS:
             try:
                 respuesta = httpx.post(
                     URL_GROQ_CHAT,
                     headers={"Authorization": f"Bearer {self.clave}"},
-                    json=self._peticion(transcripcion),
+                    json=self._peticion(transcripcion, modo),
                     timeout=self.timeout,
                 )
             except httpx.TimeoutException as error:
@@ -310,16 +336,20 @@ class GeneradorGroq:
             if respuesta.status_code == 429:
                 raise ErrorGeneracion("Se ha alcanzado el límite gratuito del servicio de IA. Espera unos minutos.")
             if respuesta.status_code != 200:
-                # p. ej. 400 json_validate_failed: se reintenta una vez
                 ultimo_error = f"HTTP {respuesta.status_code}"
+                registro.warning("Generación PAyV, modo %s: HTTP %s — %s", modo, respuesta.status_code, self._motivo_error(respuesta))
                 continue
 
             try:
                 contenido = respuesta.json()["choices"][0]["message"]["content"]
-                return RespuestaModelo.model_validate(json.loads(contenido))
+                resultado = RespuestaModelo.model_validate(json.loads(contenido))
             except (KeyError, IndexError, TypeError, json.JSONDecodeError, ValidationError) as error:
                 ultimo_error = type(error).__name__
+                registro.warning("Generación PAyV, modo %s: respuesta no válida (%s)", modo, ultimo_error)
                 continue
+            if modo != "estricto":
+                registro.info("Generación PAyV resuelta en modo %s", modo)
+            return resultado
 
         raise ErrorGeneracion(f"La IA no devolvió un borrador válido ({ultimo_error}). Inténtalo de nuevo.")
 
