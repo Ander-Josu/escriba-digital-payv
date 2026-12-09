@@ -74,3 +74,7 @@ informes_docx/
 *.bak
 *.pt
 *.safetensors
+
+# PDF generados por la demo (pueden contener datos personales)
+documentos_generados/
+registros_demo/

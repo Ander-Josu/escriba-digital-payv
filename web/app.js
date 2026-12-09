@@ -394,7 +394,11 @@ botonPdf.addEventListener("click", async () => {
     enlace.click();
     enlace.remove();
     setTimeout(() => URL.revokeObjectURL(enlace.href), 10000);
-    ponerEstadoEn(estadoPdf, `✓ PDF descargado: ${nombre}`, "ok");
+    const guardado = respuesta.headers.get("X-Guardado-En");
+    let mensaje = `✓ PDF descargado: ${nombre}`;
+    if (guardado && guardado !== "error") mensaje += ` · Copia guardada en el portátil: ${guardado}`;
+    if (guardado === "error") mensaje += " · No se pudo guardar la copia en el portátil";
+    ponerEstadoEn(estadoPdf, mensaje, "ok");
   } catch (error) {
     ponerEstadoEn(estadoPdf, "✗ " + String(error.message || error), "error");
   } finally {

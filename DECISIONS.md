@@ -50,6 +50,11 @@ Registro breve de decisiones técnicas y funcionales. Cada entrada indica fecha,
 - **Groq gratuito:** 8.000 tokens por minuto y 200.000 al día para `gpt-oss-120b` (unas 30–40 generaciones al día). Se usa razonamiento «bajo» y un tope de 3.500 tokens de respuesta. Si Groq rechaza el modo estricto (HTTP 400), se reintenta en modo flexible y después en JSON simple; Pydantic valida siempre.
 - **Probado:** caso Miren (1 min 14 s de audio): borrador en 4,2 s; avisos de omisión correctos para salud, medicación y la preferencia de aseo íntimo (después se ajustaron las instrucciones para no omitirla).
 
+## 2026-12-06 — Demo desde el móvil en la misma wifi y copia local de los PDF
+- **Decisión:** el móvil graba en la app y el portátil procesa todo; ambos en la misma wifi. Lanzador `Iniciar_demo_movil.bat` (detecta la IP, avisa si la red es pública y arranca el servidor). El flag de Chrome del móvil admite varias direcciones separadas por comas. Plan B si la wifi aísla dispositivos: punto de acceso del móvil.
+- **Probado:** flujo completo desde el móvil en la wifi de casa, con descarga del PDF en el propio móvil.
+- **Copia local:** cada PDF se guarda también en `documentos_generados/` (con fecha y hora en el nombre), excluida de Git. Se desactiva con `GUARDAR_PDF=0` en `.env`. Además, cada transcripción y cada borrador (con la transcripción ya corregida) se guardan en JSON en `registros_demo/`, excluida de Git, para analizar fallos; el audio no se guarda. Se desactiva con `GUARDAR_REGISTROS=0`. Cambia la decisión anterior de no guardar nada en el servidor: con datos reales habrá que revisar dónde y cuánto tiempo se conservan.
+
 ## Pendientes
 - Proveedor de transcripción y de modelo de lenguaje (coste, calidad, castellano/euskera).
 - Modelo de datos por aportaciones (fuente, evidencia, estado) y estructura de apartados del PAyV.

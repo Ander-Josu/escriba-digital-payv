@@ -4,8 +4,9 @@ Expone la API bajo /api y sirve la interfaz móvil (carpeta web/) en la raíz.
 Las funcionalidades se irán añadiendo por fases.
 """
 
+import os
 from dataclasses import asdict
-from datetime import date
+from datetime import datetime
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -17,12 +18,16 @@ RAIZ_PROYECTO = Path(__file__).resolve().parents[1]
 load_dotenv(RAIZ_PROYECTO / ".env")  # antes de importar módulos que leen variables
 
 from api.documentos import generar_pdf_payv, nombre_archivo_pdf  # noqa: E402
+from api import registros  # noqa: E402
 from api.generacion import ErrorGeneracion, Generador, generar_borrador, obtener_generador  # noqa: E402
 from api.transcripcion import ErrorTranscripcion, Transcriptor, obtener_transcriptor  # noqa: E402
 
 VERSION_DEMO = "0.1.0"
 TAMANO_MAXIMO_AUDIO = 25 * 1024 * 1024  # 25 MB, límite habitual de las API de transcripción
 CARPETA_WEB = RAIZ_PROYECTO / "web"
+# Copia de cada PDF generado en el portátil (excluida de Git). GUARDAR_PDF=0 lo desactiva.
+CARPETA_DOCUMENTOS = RAIZ_PROYECTO / "documentos_generados"
+GUARDAR_PDF = os.getenv("GUARDAR_PDF", "1") != "0"
 
 app = FastAPI(
     title="Escriba digital PAyV — Mobile Demo",
@@ -96,7 +101,9 @@ async def transcribir_audio(
 
     if not resultado.texto:
         raise HTTPException(status_code=422, detail="No se ha reconocido voz en el audio.")
-    return asdict(resultado)
+    datos = asdict(resultado)
+    datos["registro"] = registros.guardar_registro("transcripcion", datos)
+    return datos
 
 
 class PeticionGeneracion(BaseModel):
@@ -117,10 +124,17 @@ def generar_payv(
     generador: Generador = Depends(generador_configurado),
 ) -> dict:
     """Propone un borrador del PAyV a partir de la transcripción revisada. Nunca lo valida."""
+    transcripcion = peticion.transcripcion.strip()
     try:
-        return generar_borrador(peticion.transcripcion.strip(), generador)
+        borrador = generar_borrador(transcripcion, generador)
     except ErrorGeneracion as error:
+        registros.guardar_registro("borrador_error", {"transcripcionRevisada": transcripcion, "error": str(error)})
         raise HTTPException(status_code=502, detail=str(error)) from error
+    # Se guarda la transcripción tal como la dejó el profesional (ya corregida) y el borrador.
+    borrador["registro"] = registros.guardar_registro(
+        "borrador", {"transcripcionRevisada": transcripcion, "borrador": borrador}
+    )
+    return borrador
 
 
 class PeticionPDF(BaseModel):
@@ -140,12 +154,17 @@ def descargar_pdf(peticion: PeticionPDF) -> Response:
         contenido = generar_pdf_payv(peticion.payv)
     except FileNotFoundError as error:
         raise HTTPException(status_code=500, detail=str(error)) from error
-    nombre = nombre_archivo_pdf(peticion.payv, date.today().isoformat())
-    return Response(
-        content=contenido,
-        media_type="application/pdf",
-        headers={"Content-Disposition": f'attachment; filename="{nombre}"'},
-    )
+
+    nombre = nombre_archivo_pdf(peticion.payv, datetime.now().strftime("%Y-%m-%d_%H-%M-%S"))
+    cabeceras = {"Content-Disposition": f'attachment; filename="{nombre}"'}
+    if GUARDAR_PDF:
+        try:
+            CARPETA_DOCUMENTOS.mkdir(exist_ok=True)
+            (CARPETA_DOCUMENTOS / nombre).write_bytes(contenido)
+            cabeceras["X-Guardado-En"] = f"{CARPETA_DOCUMENTOS.name}/{nombre}"
+        except OSError:
+            cabeceras["X-Guardado-En"] = "error"
+    return Response(content=contenido, media_type="application/pdf", headers=cabeceras)
 
 
 # La interfaz se monta al final para que no tape las rutas /api.

@@ -62,7 +62,10 @@ def test_pdf_sin_revision_profesional_se_rechaza():
     assert respuesta.status_code == 400
 
 
-def test_pdf_revisado_rellena_la_plantilla():
+def test_pdf_revisado_rellena_la_plantilla(tmp_path, monkeypatch):
+    import api.main as principal
+
+    monkeypatch.setattr(principal, "CARPETA_DOCUMENTOS", tmp_path / "documentos_generados")
     payv = {"nombreCompleto": "Arantza", "edad": "82", "aficionesGustosIntereses": "Me gusta escuchar la radio."}
     respuesta = cliente.post("/api/pdf", json={"payv": payv, "revisadoPorProfesional": True})
     assert respuesta.status_code == 200
@@ -73,7 +76,10 @@ def test_pdf_revisado_rellena_la_plantilla():
     assert campos["aficionesGustosIntereses"].get("/V") == "Me gusta escuchar la radio."
 
 
-def test_pdf_no_corta_textos_largos():
+def test_pdf_no_corta_textos_largos(tmp_path, monkeypatch):
+    import api.main as principal
+
+    monkeypatch.setattr(principal, "CARPETA_DOCUMENTOS", tmp_path / "documentos_generados")
     largo = "Disfruto de la costura, la jardinería, la música vasca y los paseos al aire libre. " * 4
     respuesta = cliente.post(
         "/api/pdf", json={"payv": {"aficionesGustosIntereses": largo.strip()}, "revisadoPorProfesional": True}
@@ -90,3 +96,30 @@ def test_letra_se_reduce_si_el_texto_no_cabe():
     assert elegir_tamano_letra("Texto corto.", 495, 184, True) == TAMANO_LETRA_MAXIMO
     tamano = elegir_tamano_letra("Texto muy largo. " * 60, 495, 184, True)
     assert TAMANO_LETRA_MINIMO <= tamano < TAMANO_LETRA_MAXIMO
+
+
+
+def test_pdf_se_guarda_una_copia_en_la_carpeta_del_proyecto(tmp_path, monkeypatch):
+    import api.main as principal
+
+    carpeta = tmp_path / "documentos_generados"
+    monkeypatch.setattr(principal, "CARPETA_DOCUMENTOS", carpeta)
+    monkeypatch.setattr(principal, "GUARDAR_PDF", True)
+    respuesta = cliente.post("/api/pdf", json={"payv": {"nombreCompleto": "Arantza"}, "revisadoPorProfesional": True})
+    assert respuesta.status_code == 200
+    guardados = list(carpeta.glob("PAyV_Arantza_*.pdf"))
+    assert len(guardados) == 1
+    assert guardados[0].read_bytes() == respuesta.content
+    assert respuesta.headers["X-Guardado-En"] == f"documentos_generados/{guardados[0].name}"
+
+
+def test_pdf_no_se_guarda_si_esta_desactivado(tmp_path, monkeypatch):
+    import api.main as principal
+
+    carpeta = tmp_path / "documentos_generados"
+    monkeypatch.setattr(principal, "CARPETA_DOCUMENTOS", carpeta)
+    monkeypatch.setattr(principal, "GUARDAR_PDF", False)
+    respuesta = cliente.post("/api/pdf", json={"payv": {"nombreCompleto": "Arantza"}, "revisadoPorProfesional": True})
+    assert respuesta.status_code == 200
+    assert not carpeta.exists()
+    assert "X-Guardado-En" not in respuesta.headers
