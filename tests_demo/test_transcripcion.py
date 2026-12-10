@@ -63,3 +63,41 @@ def test_sin_clave_responde_503(monkeypatch):
     respuesta = cliente.post("/api/transcribir", files=AUDIO)
     assert respuesta.status_code == 503
     assert "GROQ_API_KEY" in respuesta.json()["detail"]
+
+
+def test_detecta_fragmento_perdido_entre_segmentos():
+    from api.transcripcion import detectar_cortes
+
+    segmentos = [
+        Segmento(21.7, 28.1, "Mi hija Maite es mi principal persona de confianza. Ingresé en la residencia hace"),
+        Segmento(28.1, 41.1, "Tengo diabetes tipo 2, hipertensión y artrosis."),
+    ]
+    avisos = detectar_cortes(segmentos)
+    assert len(avisos) == 1
+    assert "0:28" in avisos[0] and "residencia hace" in avisos[0]
+
+
+def test_frases_completas_no_generan_aviso():
+    from api.transcripcion import detectar_cortes
+
+    segmentos = [
+        Segmento(0, 5, "Me llamo Miren."),
+        Segmento(5, 9, "Prefiero que me llamen Mirenchu, y que me hablen"),
+        Segmento(9, 12, "en euskera."),
+    ]
+    assert detectar_cortes(segmentos) == []
+
+
+def test_audio_subido_conserva_su_nombre_y_formato():
+    recibido = {}
+
+    class TranscriptorQueAnota(TranscriptorFalso):
+        def transcribir(self, contenido, nombre, tipo):
+            recibido.update(nombre=nombre, tipo=tipo)
+            return super().transcribir(contenido, nombre, tipo)
+
+    usar(TranscriptorQueAnota())
+    archivos = {"audio": ("entrevista_miren.mp3", b"ID3datos", "audio/mpeg")}
+    respuesta = cliente.post("/api/transcribir", files=archivos)
+    assert respuesta.status_code == 200
+    assert recibido == {"nombre": "entrevista_miren.mp3", "tipo": "audio/mpeg"}

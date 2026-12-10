@@ -34,6 +34,7 @@ class GeneradorFalso:
             evidencias=EvidenciasPAYV(**evidencias),
             pendientesDeConfirmar=[],
             noMencionado=[],
+            propuestasDelEquipo=[],
         )
 
 

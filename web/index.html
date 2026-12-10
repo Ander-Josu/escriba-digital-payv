@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#1f4e5f">
   <title>Escriba digital PAyV</title>
-  <link rel="stylesheet" href="styles.css?v=5">
+  <link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
   <header class="cabecera">
@@ -39,6 +39,8 @@
       <div class="menu">
         <button id="boton-grabar" class="boton boton--grabar" type="button">● Empezar a grabar</button>
         <button id="boton-detener" class="boton" type="button" hidden>■ Detener</button>
+        <label id="boton-subir" class="boton boton--secundario" for="archivo-audio">⤒ Usar un audio ya grabado</label>
+        <input id="archivo-audio" type="file" accept="audio/*,.m4a,.mp3,.wav,.ogg,.oga,.opus,.webm,.mp4,.flac" hidden>
       </div>
 
       <div id="bloque-revision" hidden>
@@ -54,6 +56,10 @@
       <div id="bloque-transcripcion" hidden>
         <h3 class="subtitulo-pantalla">Transcripción</h3>
         <p class="ayuda">Revisa el texto y corrige los errores antes de continuar.</p>
+        <div id="caja-avisos-transcripcion" class="caja caja--aviso" hidden>
+          <strong>Revisa la transcripción</strong>
+          <ul id="lista-avisos-transcripcion"></ul>
+        </div>
         <textarea id="texto-transcripcion" class="texto-transcripcion" rows="10"></textarea>
         <p id="datos-transcripcion" class="ayuda"></p>
         <button id="boton-generar" class="boton" type="button">Generar borrador del PAyV</button>
@@ -77,6 +83,12 @@
 
         <form id="formulario-payv" class="formulario-payv"></form>
 
+        <div id="caja-propuestas" class="caja caja--propuesta" hidden>
+          <strong>Propuestas y acuerdos del equipo</strong>
+          <span class="ayuda"> (no forman parte del PAyV ni del PDF)</span>
+          <ul id="lista-propuestas"></ul>
+        </div>
+
         <p id="no-mencionado" class="ayuda"></p>
         <p id="datos-generacion" class="ayuda"></p>
 
@@ -96,6 +108,6 @@
     Los borradores generados requieren siempre revisión profesional.
   </footer>
 
-  <script src="app.js?v=6"></script>
+  <script src="app.js?v=9"></script>
 </body>
 </html>

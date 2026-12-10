@@ -12,6 +12,8 @@ const estadoGrabacion = document.getElementById("estado-grabacion");
 const cronometro = document.getElementById("cronometro");
 const botonGrabar = document.getElementById("boton-grabar");
 const botonDetener = document.getElementById("boton-detener");
+const botonSubir = document.getElementById("boton-subir");
+const archivoAudio = document.getElementById("archivo-audio");
 const bloqueRevision = document.getElementById("bloque-revision");
 const reproductor = document.getElementById("reproductor");
 const botonEnviar = document.getElementById("boton-enviar");
@@ -21,6 +23,8 @@ const resultadoEnvio = document.getElementById("resultado-envio");
 const bloqueTranscripcion = document.getElementById("bloque-transcripcion");
 const textoTranscripcion = document.getElementById("texto-transcripcion");
 const datosTranscripcion = document.getElementById("datos-transcripcion");
+const cajaAvisosTranscripcion = document.getElementById("caja-avisos-transcripcion");
+const listaAvisosTranscripcion = document.getElementById("lista-avisos-transcripcion");
 const botonGenerar = document.getElementById("boton-generar");
 const estadoGeneracion = document.getElementById("estado-generacion");
 const bloqueBorrador = document.getElementById("bloque-borrador");
@@ -29,6 +33,8 @@ const listaAvisos = document.getElementById("lista-avisos");
 const cajaPendientes = document.getElementById("caja-pendientes");
 const listaPendientes = document.getElementById("lista-pendientes");
 const formularioPayv = document.getElementById("formulario-payv");
+const cajaPropuestas = document.getElementById("caja-propuestas");
+const listaPropuestas = document.getElementById("lista-propuestas");
 const noMencionado = document.getElementById("no-mencionado");
 const datosGeneracion = document.getElementById("datos-generacion");
 const casillaRevisado = document.getElementById("casilla-revisado");
@@ -154,9 +160,12 @@ function reiniciarGrabacion() {
   fragmentos = [];
   audioGrabado = null;
   if (reproductor.src) URL.revokeObjectURL(reproductor.src);
+  reproductor.onloadedmetadata = null;
   reproductor.removeAttribute("src");
   cronometro.textContent = "00:00";
   botonGrabar.hidden = false;
+  botonSubir.hidden = false;
+  archivoAudio.value = "";
   botonDetener.hidden = true;
   bloqueRevision.hidden = true;
   botonEnviar.disabled = false;
@@ -164,6 +173,8 @@ function reiniciarGrabacion() {
   bloqueTranscripcion.hidden = true;
   textoTranscripcion.value = "";
   datosTranscripcion.textContent = "";
+  listaAvisosTranscripcion.innerHTML = "";
+  cajaAvisosTranscripcion.hidden = true;
   reiniciarBorrador();
   ponerEstado("Preparado para grabar");
 }
@@ -200,6 +211,7 @@ botonGrabar.addEventListener("click", async () => {
     }, 250);
 
     botonGrabar.hidden = true;
+    botonSubir.hidden = true;
     botonDetener.hidden = false;
     ponerEstado("Grabando…", "grabando");
   } catch (error) {
@@ -209,6 +221,35 @@ botonGrabar.addEventListener("click", async () => {
       ponerEstado(`No se pudo iniciar la grabación (${error.name}).`, "error");
     }
   }
+});
+
+// --- Audio ya grabado (archivo del móvil o del ordenador) ---
+const EXTENSIONES_AUDIO = ["mp3", "m4a", "mp4", "wav", "ogg", "oga", "opus", "webm", "flac", "mpeg", "mpga"];
+const TAMANO_MAXIMO_MB = 25;
+
+archivoAudio.addEventListener("change", () => {
+  const archivo = archivoAudio.files && archivoAudio.files[0];
+  if (!archivo) return;
+  const extension = (archivo.name.split(".").pop() || "").toLowerCase();
+  const megas = archivo.size / (1024 * 1024);
+
+  reiniciarGrabacion();
+  if (!EXTENSIONES_AUDIO.includes(extension)) {
+    ponerEstado(`Formato no admitido (.${extension}). Usa MP3, M4A, WAV, OGG, WEBM o FLAC.`, "error");
+    return;
+  }
+  if (megas > TAMANO_MAXIMO_MB) {
+    ponerEstado(`El audio ocupa ${megas.toFixed(1)} MB; el máximo es ${TAMANO_MAXIMO_MB} MB (unos 20 minutos).`, "error");
+    return;
+  }
+
+  audioGrabado = archivo;
+  reproductor.src = URL.createObjectURL(archivo);
+  reproductor.onloadedmetadata = () => {
+    if (Number.isFinite(reproductor.duration)) cronometro.textContent = formatearTiempo(reproductor.duration * 1000);
+  };
+  bloqueRevision.hidden = false;
+  ponerEstado(`Audio cargado: ${archivo.name} (${megas.toFixed(1)} MB). Escúchalo y pulsa Transcribir.`);
 });
 
 botonDetener.addEventListener("click", () => {
@@ -226,8 +267,9 @@ botonEnviar.addEventListener("click", async () => {
   ponerEstado("Transcribiendo… puede tardar unos segundos", "procesando");
 
   const extension = audioGrabado.type.includes("mp4") ? "m4a" : audioGrabado.type.includes("ogg") ? "ogg" : "webm";
+  const nombreArchivo = audioGrabado.name || `grabacion.${extension}`;
   const formulario = new FormData();
-  formulario.append("audio", audioGrabado, `grabacion.${extension}`);
+  formulario.append("audio", audioGrabado, nombreArchivo);
 
   try {
     const respuesta = await fetch("/api/transcribir", { method: "POST", body: formulario });
@@ -238,8 +280,12 @@ botonEnviar.addEventListener("click", async () => {
     const minutos = formatearTiempo(datos.duracion_segundos * 1000);
     datosTranscripcion.textContent =
       `Audio de ${minutos} · procesado en ${datos.segundos_proceso} s · ${datos.proveedor} / ${datos.modelo}`;
+    rellenarLista(listaAvisosTranscripcion, cajaAvisosTranscripcion, datos.avisos || []);
     bloqueTranscripcion.hidden = false;
-    ponerEstado("✓ Transcripción lista. Revísala.", "ok");
+    ponerEstado(
+      (datos.avisos || []).length ? "✓ Transcripción lista. Revisa los avisos." : "✓ Transcripción lista. Revísala.",
+      "ok",
+    );
   } catch (error) {
     ponerEstado("✗ No se pudo transcribir", "error");
     resultadoEnvio.textContent = String(error.message || error);
@@ -257,6 +303,8 @@ function reiniciarBorrador() {
   listaPendientes.innerHTML = "";
   cajaAvisos.hidden = true;
   cajaPendientes.hidden = true;
+  listaPropuestas.innerHTML = "";
+  cajaPropuestas.hidden = true;
   noMencionado.textContent = "";
   datosGeneracion.textContent = "";
   casillaRevisado.checked = false;
@@ -320,6 +368,7 @@ function pintarBorrador(borrador) {
 
   rellenarLista(listaAvisos, cajaAvisos, borrador.avisos || []);
   rellenarLista(listaPendientes, cajaPendientes, borrador.pendientesDeConfirmar || []);
+  rellenarLista(listaPropuestas, cajaPropuestas, borrador.propuestasDelEquipo || []);
   noMencionado.textContent = (borrador.noMencionado || []).length
     ? "Sin información en esta grabación: " + borrador.noMencionado.join(", ") + "."
     : "";

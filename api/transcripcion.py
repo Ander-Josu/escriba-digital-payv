@@ -41,6 +41,7 @@ class ResultadoTranscripcion:
     proveedor: str
     modelo: str
     segmentos: list[Segmento] = field(default_factory=list)
+    avisos: list[str] = field(default_factory=list)
 
 
 class Transcriptor(Protocol):
@@ -98,7 +99,29 @@ class TranscriptorGroq:
             proveedor="groq",
             modelo=self.modelo,
             segmentos=segmentos,
+            avisos=detectar_cortes(segmentos),
         )
+
+
+def detectar_cortes(segmentos: list[Segmento]) -> list[str]:
+    """Avisa de posibles fragmentos perdidos por Whisper.
+
+    Whisper a veces se salta una parte del audio entre dos segmentos. Se nota porque un
+    segmento termina sin puntuación final (por ejemplo, "...hace") y el siguiente empieza
+    una frase nueva en mayúscula. Se indica el minuto para que el profesional lo escuche.
+    """
+    avisos = []
+    for actual, siguiente in zip(segmentos, segmentos[1:]):
+        final = actual.texto.rstrip()
+        inicio = siguiente.texto.lstrip()
+        if final and inicio and final[-1] not in ".?!…:;»\")" and inicio[0].isupper():
+            minutos, segundos = divmod(int(actual.fin), 60)
+            ultimas = " ".join(final.split()[-4:])
+            avisos.append(
+                f"Posible fragmento perdido hacia el minuto {minutos}:{segundos:02d} "
+                f"(la frase se corta en «…{ultimas}»). Escucha el audio en ese punto."
+            )
+    return avisos
 
 
 def obtener_transcriptor() -> Transcriptor:

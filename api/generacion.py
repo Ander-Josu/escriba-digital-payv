@@ -29,6 +29,10 @@ MODELO_GROQ_TEXTO = os.getenv("GROQ_MODELO_TEXTO", "openai/gpt-oss-120b")
 # Campos que no debe rellenar la IA: los pone el sistema o el profesional.
 CAMPOS_DEL_SISTEMA = {"fechaElaboracion"}
 CAMPOS_IA = [c for c in CAMPOS_PAYV if c not in CAMPOS_DEL_SISTEMA]
+CAMPOS_DATOS_BASICOS = {
+    "nombreCompleto", "comoQuiereQueLeLlamen", "fechaNacimiento", "edad",
+    "idiomaPreferente", "unidadConvivencia", "profesionalReferencia",
+}
 
 
 class ErrorGeneracion(Exception):
@@ -81,6 +85,9 @@ class RespuestaModelo(BaseModel):
         description="Información aportada por otras personas o dudosa, que hay que confirmar con la persona."
     )
     noMencionado: list[str] = Field(description="Apartados del PAyV sobre los que no hay información.")
+    propuestasDelEquipo: list[str] = Field(
+        description="Propuestas, planes o acuerdos del profesional o del equipo (no son palabras de la persona)."
+    )
 
 
 def _esquema_estricto(modelo: type[BaseModel]) -> dict:
@@ -129,6 +136,7 @@ BORRADOR del Plan de Atención y Vida (PAyV), que después revisará un profesio
 REGLAS DE FIDELIDAD (las más importantes):
 1. Usa solo información que aparezca en la transcripción. No inventes ni completes nada:
    ni preferencias, ni diagnósticos, ni capacidades, ni relaciones, ni fechas, ni datos personales.
+   Tampoco deduzcas hechos que no se dicen (por ejemplo, de "soy viuda" no escribas "me casé").
 2. Si un apartado no tiene información, déjalo como cadena vacía "" y añádelo a "noMencionado".
 3. No conviertas observaciones en diagnósticos ni emitas juicios clínicos o de valor.
 4. No transformes preferencias en órdenes ni añadas recomendaciones de cuidado.
@@ -146,6 +154,13 @@ VOZ Y FUENTES:
    alguien que en la transcripción no la ha dicho.
 7. Si se dice expresamente que algo está pendiente de preguntar o confirmar, añádelo a
    "pendientesDeConfirmar" y no lo presentes como seguro.
+7b. Si la persona y su familia expresan deseos distintos (por ejemplo, la hija quiere que participe
+   en más actividades y ella prefiere grupos pequeños), recoge en el apartado lo que dice la
+   persona y añade la discrepancia a "pendientesDeConfirmar". Nunca presentes el deseo de la
+   familia como si fuera el de la persona.
+7c. Las propuestas, planes o acuerdos del profesional o del equipo ("me gustaría hablar con
+   fisioterapia", "lo comentaremos en la reunión de equipo") NO son palabras de la persona: no los
+   pongas en ningún apartado; recógelos en "propuestasDelEquipo", en tercera persona y fieles al texto.
 8. En una conversación con varias voces sin identificar, deduce por el contexto quién habla.
    Si no está claro quién dijo algo, o una respuesta es ambigua (por ejemplo, "bueno" ante una
    pregunta que sugiere la respuesta), añádelo a "pendientesDeConfirmar".
@@ -157,15 +172,22 @@ COMPLETITUD Y UBICACIÓN:
 9b. Coloca cada dato en UN solo apartado, siguiendo esta guía:
    - resumenHistoriaVida: su trayectoria vital (origen, etapas, hechos importantes del pasado).
      No pongas aquí preferencias ni rutinas actuales.
-   - lugarNacimientoYOtrosLugaresImportantes: frases completas ("Nací en Zeanuri.").
-   - familiaYPersonasImportantes: personas, vínculos y relaciones que quiere mantener.
+   - lugarNacimientoYOtrosLugaresImportantes: frases completas ("Nací en Zeanuri."), incluidos
+     los lugares que quiere volver a visitar o que tienen un significado especial para ella, y lo
+     que siente por ellos ("Echo de menos mi casa.").
+   - familiaYPersonasImportantes: personas, vínculos y relaciones que quiere mantener o recuperar,
+     y los sentimientos que expresa hacia ellas (por ejemplo, la tristeza al recordar a alguien).
    - trabajoYRolesSignificativos: trabajos, oficios y roles.
    - aficionesGustosIntereses: aficiones, gustos y también las preferencias y rutinas del día a
-     día (horarios, comidas, aseo, descanso, dónde y con quién le gusta estar).
-   - fortalezasYCapacidades: lo que puede hacer o decidir, si se menciona expresamente.
-   - valoresEIdentidad: valores, creencias y prácticas religiosas, y cómo quiere ser tratada,
+     día (horarios, comidas, aseo, descanso, dónde y con quién le gusta estar), y las ilusiones o
+     cosas que le gustaría aprender o hacer.
+   - fortalezasYCapacidades: lo que puede hacer o decidir, y también las dificultades, los apoyos
+     que utiliza y los miedos relacionados ("Me cuesta caminar por el dolor de rodillas y tengo
+     miedo a caerme."). Recoge todo lo que se diga, sin resumirlo de más.
+   - valoresEIdentidad: SOLO valores, creencias y prácticas religiosas, y cómo quiere ser tratada,
      incluidas sus preferencias sobre intimidad y dignidad en los cuidados (por ejemplo, quién
-     prefiere que le atienda en el aseo). Estas preferencias nunca deben omitirse.
+     prefiere que le atienda en el aseo). Estas preferencias nunca deben omitirse. No repitas aquí
+     rutinas, horarios ni el idioma, que ya tienen su apartado.
    Un gusto o afición que cuenta otra persona va igualmente en aficionesGustosIntereses
    (con la indicación de quién lo cuenta), no en la historia de vida ni en familia.
    Solo "resumenHistoriaVida" puede resumir hechos que aparezcan también en otros apartados.
@@ -176,7 +198,8 @@ EVIDENCIAS:
 11. Si un apartado está vacío, su lista de evidencias debe estar vacía.
 
 DATOS BÁSICOS:
-12. "nombreCompleto": el nombre de la persona tal como aparece, aunque sea solo el nombre de pila. "comoQuiereQueLeLlamen": solo si se dice
+12. "nombreCompleto": el nombre de la persona tal como aparece, aunque sea solo el nombre de pila
+    y aunque parezca mal transcrito (el profesional lo corregirá). Nunca lo dejes vacío si se nombra. "comoQuiereQueLeLlamen": solo si se dice
     expresamente cómo quiere que la llamen; si no, "".
 13. "edad": solo el número, si se menciona. "fechaNacimiento" y "profesionalReferencia": solo si
     se mencionan expresamente.
@@ -199,20 +222,33 @@ def _frases(texto: str) -> list[str]:
     return [f.strip() for f in re.split(r"(?<=[.!?;])\s+|\n+", texto) if f.strip()]
 
 
+PALABRAS_VACIAS = {
+    "bueno", "estado", "hablando", "comenta", "comentado", "dicho", "dice", "tambien", "nosotros",
+    "nuestro", "nuestra", "aunque", "porque", "pero", "para", "sobre", "esta", "este", "esto",
+    "como", "cuando", "donde", "muy", "mas", "hoy", "ella", "ellos", "unas", "unos", "algo",
+}
+
+
 def _palabras(texto: str) -> set[str]:
-    return {p for p in _normalizar(texto).split() if len(p) > 3}
+    """Raíces de las palabras significativas (5 primeras letras), para tolerar cambios de persona verbal."""
+    return {p[:5] for p in _normalizar(texto).split() if len(p) > 3 and p not in PALABRAS_VACIAS}
 
 
-def comprobar_omisiones(transcripcion: str, evidencias: dict, umbral: float = 0.5) -> list[str]:
-    """Avisa de frases de la transcripción que no respalda ninguna evidencia.
+def comprobar_omisiones(
+    transcripcion: str, evidencias: dict, umbral: float = 0.5, otros_textos: list[str] | None = None
+) -> list[str]:
+    """Avisa de frases de la transcripción que no respalda ninguna evidencia ni otra lista.
 
     Una frase se considera recogida si al menos la mitad de sus palabras significativas
-    aparecen en alguna evidencia. Las frases muy cortas no se comprueban.
+    aparecen en alguna evidencia (o en pendientes y propuestas del equipo).
+    Las frases muy cortas no se comprueban.
     """
     palabras_evidencias = set()
     for fragmentos in evidencias.values():
         for fragmento in fragmentos:
             palabras_evidencias |= _palabras(fragmento)
+    for texto in otros_textos or []:
+        palabras_evidencias |= _palabras(texto)
     avisos = []
     for frase in _frases(transcripcion):
         palabras = _palabras(frase)
@@ -221,6 +257,31 @@ def comprobar_omisiones(transcripcion: str, evidencias: dict, umbral: float = 0.
         cubiertas = len(palabras & palabras_evidencias) / len(palabras)
         if cubiertas < umbral:
             avisos.append(f"Posible omisión: «{frase}» no parece recogida en ningún apartado.")
+    return avisos
+
+
+def comprobar_contenido_reflejado(campos: dict, evidencias: dict, umbral: float = 0.5) -> list[str]:
+    """Avisa si una frase citada como respaldo no se refleja en el texto del apartado.
+
+    Detecta el caso en que la IA cita una frase completa pero solo recoge parte de ella
+    (por ejemplo, cita "le cuesta caminar por el dolor de rodillas y tiene miedo a caerse.
+    Utiliza andador" y en el texto solo pone "Utilizo andador").
+    """
+    avisos = []
+    for campo in CAMPOS_IA:
+        if campo in CAMPOS_DATOS_BASICOS:  # campos de una o dos palabras
+            continue
+        texto = _palabras(campos.get(campo) or "")
+        if not texto:
+            continue
+        for fragmento in evidencias.get(campo, []):
+            palabras = _palabras(fragmento)
+            if len(palabras) < 3:
+                continue
+            if len(palabras & texto) / len(palabras) < umbral:
+                avisos.append(
+                    f"«{ETIQUETAS_CAMPOS[campo]}»: parte de «{fragmento.strip()}» no aparece en el texto del apartado."
+                )
     return avisos
 
 
@@ -379,8 +440,12 @@ def generar_borrador(transcripcion: str, generador: Generador) -> dict:
         "evidencias": evidencias,
         "pendientesDeConfirmar": [p.strip() for p in respuesta.pendientesDeConfirmar if p.strip()],
         "noMencionado": [ETIQUETAS_CAMPOS.get(n.strip(), n.strip()) for n in respuesta.noMencionado if n.strip()],
+        "propuestasDelEquipo": [p.strip() for p in respuesta.propuestasDelEquipo if p.strip()],
         "avisos": comprobar_evidencias(transcripcion, campos, evidencias)
-        + comprobar_omisiones(transcripcion, evidencias)
+        + comprobar_contenido_reflejado(campos, evidencias)
+        + comprobar_omisiones(
+            transcripcion, evidencias, otros_textos=respuesta.pendientesDeConfirmar + respuesta.propuestasDelEquipo
+        )
         + comprobar_duplicados(campos),
         "segundosProceso": round(time.perf_counter() - inicio, 1),
         "modelo": getattr(generador, "modelo", "desconocido"),

@@ -32,6 +32,7 @@ class GeneradorFalso:
             evidencias=EvidenciasPAYV(**self.evidencias),
             pendientesDeConfirmar=self.pendientes,
             noMencionado=["Valores e identidad"],
+            propuestasDelEquipo=[],
         )
 
 
@@ -88,7 +89,7 @@ def test_esquema_estricto_sin_referencias_y_todo_obligatorio():
     texto = str(esquema)
     assert "$ref" not in texto and "$defs" not in texto
     assert esquema["additionalProperties"] is False
-    assert set(esquema["required"]) == {"campos", "evidencias", "pendientesDeConfirmar", "noMencionado"}
+    assert set(esquema["required"]) == {"campos", "evidencias", "pendientesDeConfirmar", "noMencionado", "propuestasDelEquipo"}
     assert "fechaElaboracion" not in esquema["properties"]["campos"]["properties"]
 
 
@@ -150,6 +151,7 @@ def test_si_groq_rechaza_el_modo_estricto_se_prueba_el_siguiente(monkeypatch):
         evidencias=EvidenciasPAYV(**SIN_EVIDENCIAS),
         pendientesDeConfirmar=[],
         noMencionado=[],
+        propuestasDelEquipo=[],
     ).model_dump()
     modos = []
 
@@ -180,3 +182,33 @@ def test_si_todos_los_modos_fallan_se_informa_al_usuario(monkeypatch):
     monkeypatch.setattr(generacion.httpx, "post", falso_post)
     with pytest.raises(generacion.ErrorGeneracion):
         generacion.GeneradorGroq(clave="x").generar("texto")
+
+
+def test_frase_citada_pero_no_reflejada_genera_aviso():
+    from api.generacion import comprobar_contenido_reflejado
+
+    campos = {"fortalezasYCapacidades": "Utilizo andador para caminar."}
+    evidencias = {
+        "fortalezasYCapacidades": [
+            "le cuesta un poco caminar por el dolor de rodillas y que tiene miedo a caerse. Utiliza andador."
+        ]
+    }
+    avisos = comprobar_contenido_reflejado(campos, evidencias)
+    assert len(avisos) == 1 and "rodillas" in avisos[0]
+
+
+def test_cambio_a_primera_persona_no_genera_aviso():
+    from api.generacion import comprobar_contenido_reflejado
+
+    campos = {"aficionesGustosIntereses": "No me gusta madrugar; me levanto sobre las nueve y media en mi casa."}
+    evidencias = {"aficionesGustosIntereses": ["no le gusta madrugar, que en casa se levanta sobre las 9 y media"]}
+    assert comprobar_contenido_reflejado(campos, evidencias) == []
+
+
+def test_propuestas_del_equipo_no_cuentan_como_omision():
+    from api.generacion import comprobar_omisiones
+
+    texto = "Me gustaría hablar con fisioterapia para ver si podemos empezar a dar pequeños paseos por el exterior."
+    assert comprobar_omisiones(texto, {}) != []
+    propuesta = "Hablar con fisioterapia para empezar a dar pequeños paseos por el exterior."
+    assert comprobar_omisiones(texto, {}, otros_textos=[propuesta]) == []
